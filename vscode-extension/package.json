@@ -1,0 +1,91 @@
+{
+  "name": "tutor",
+  "displayName": "Tutor — Personal AI Coding Tutor",
+  "description": "Highlight code, press Alt+E, and get a structured educational explanation in the sidebar.",
+  "version": "0.1.0",
+  "publisher": "tutor-mvp",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Education"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "tutor.explain",
+        "title": "Explain with Tutor"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "tutor.explain",
+        "key": "alt+e",
+        "when": "editorTextFocus"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "tutor.explain",
+          "when": "editorHasSelection",
+          "group": "navigation@10"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tutor",
+          "title": "Tutor",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "tutor": [
+        {
+          "type": "webview",
+          "id": "tutor.explanationView",
+          "name": "Explanation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Tutor",
+      "properties": {
+        "tutor.backendUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "description": "Base URL of the Tutor backend."
+        },
+        "tutor.contextLines": {
+          "type": "number",
+          "default": 20,
+          "description": "Lines of surrounding code sent as context with each explanation."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "katex": "^0.17.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.23.0",
+    "typescript": "^5.5.0"
+  }
+}

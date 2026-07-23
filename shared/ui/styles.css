@@ -1,0 +1,580 @@
+/* Shared educational-document styling for the Tutor sidebar / window.
+ *
+ * Light/dark: standalone (Chrome window) follows prefers-color-scheme;
+ * inside VS Code the body has class "vscode" and inherits theme variables.
+ * The theme toggle adds body.theme-light / body.theme-dark, which override
+ * both (those rules are declared last so they win at equal specificity).
+ */
+
+:root {
+  --tutor-bg: #ffffff;
+  --tutor-fg: #1f2328;
+  --tutor-muted: #57606a;
+  --tutor-border: #d8dee4;
+  --tutor-accent: #0969da;
+  --tutor-code-bg: #f6f8fa;
+  --tutor-error-bg: #fff1f0;
+  --tutor-error-border: #ffa39e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tutor-bg: #1e1e1e;
+    --tutor-fg: #d4d4d4;
+    --tutor-muted: #9d9d9d;
+    --tutor-border: #3c3c3c;
+    --tutor-accent: #4daafc;
+    --tutor-code-bg: #2a2a2a;
+    --tutor-error-bg: #3a1d1d;
+    --tutor-error-border: #7a2e2e;
+  }
+}
+
+body.vscode {
+  --tutor-bg: var(--vscode-editor-background);
+  --tutor-fg: var(--vscode-editor-foreground);
+  --tutor-muted: var(--vscode-descriptionForeground);
+  --tutor-border: var(--vscode-panel-border, var(--vscode-widget-border, #3c3c3c));
+  --tutor-accent: var(--vscode-textLink-foreground);
+  --tutor-code-bg: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.15));
+  --tutor-error-bg: var(--vscode-inputValidation-errorBackground, #3a1d1d);
+  --tutor-error-border: var(--vscode-inputValidation-errorBorder, #7a2e2e);
+}
+
+/* Explicit theme choice from the toggle — overrides OS/VS Code theming. */
+body.theme-light {
+  --tutor-bg: #ffffff;
+  --tutor-fg: #1f2328;
+  --tutor-muted: #57606a;
+  --tutor-border: #d8dee4;
+  --tutor-accent: #0969da;
+  --tutor-code-bg: #f6f8fa;
+  --tutor-error-bg: #fff1f0;
+  --tutor-error-border: #ffa39e;
+}
+
+body.theme-dark {
+  --tutor-bg: #1e1e1e;
+  --tutor-fg: #d4d4d4;
+  --tutor-muted: #9d9d9d;
+  --tutor-border: #3c3c3c;
+  --tutor-accent: #4daafc;
+  --tutor-code-bg: #2a2a2a;
+  --tutor-error-bg: #3a1d1d;
+  --tutor-error-border: #7a2e2e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tutor-bg);
+  color: var(--tutor-fg);
+  font-family: var(--vscode-font-family, system-ui, "Segoe UI", sans-serif);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.tutor {
+  padding: 12px 16px 24px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* --- toolbar (depth selector) --- */
+.tutor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tutor-toolbar-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tutor-muted);
+}
+
+.tutor-depth {
+  display: inline-flex;
+  border: 1px solid var(--tutor-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.tutor-depth button {
+  border: none;
+  background: transparent;
+  color: var(--tutor-muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.tutor-depth button + button {
+  border-left: 1px solid var(--tutor-border);
+}
+
+.tutor-depth button.active {
+  background: var(--tutor-accent);
+  color: #ffffff;
+}
+
+.tutor-toolbar-spacer {
+  flex: 1;
+}
+
+/* --- small utility buttons (copy / edit / regenerate / theme / save) --- */
+.tutor-ghost-button {
+  border: 1px solid var(--tutor-border);
+  background: transparent;
+  color: var(--tutor-muted);
+  font: inherit;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tutor-ghost-button:hover {
+  color: var(--tutor-fg);
+  border-color: var(--tutor-accent);
+}
+
+.tutor-stop-button {
+  border: 1px solid var(--tutor-error-border);
+  background: var(--tutor-error-bg);
+  color: var(--tutor-fg);
+  font: inherit;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* --- response actions row + edit mode --- */
+.tutor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+/* --- save-to-map approval panel --- */
+.tutor-map-panel {
+  width: 100%;
+  border: 1px solid var(--tutor-border);
+  border-radius: 8px;
+  background: var(--tutor-code-bg);
+  padding: 10px 12px;
+  margin-top: 2px;
+}
+
+.tutor-map-panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tutor-muted);
+  margin-bottom: 8px;
+}
+
+.tutor-map-concept {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tutor-map-concept input[type="checkbox"] {
+  accent-color: var(--tutor-accent);
+  flex-shrink: 0;
+}
+
+.tutor-map-name {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tutor-fg);
+  background: var(--tutor-bg);
+  border: 1px solid var(--tutor-border);
+  border-radius: 5px;
+  padding: 3px 8px;
+  width: 170px;
+  flex-shrink: 0;
+}
+
+.tutor-map-name:focus {
+  outline: 1px solid var(--tutor-accent);
+}
+
+.tutor-map-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--tutor-accent);
+  color: var(--tutor-accent);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.tutor-map-badge.gap {
+  border-color: #d4a72c;
+  color: #d4a72c;
+}
+
+.tutor-map-summary {
+  font-size: 12px;
+  color: var(--tutor-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tutor-map-edges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11.5px;
+  color: var(--tutor-muted);
+  margin: 8px 0 2px;
+}
+
+.tutor-map-panel .tutor-actions {
+  margin: 8px 0 0;
+}
+
+.tutor-map-confirm {
+  font-size: 12.5px;
+  color: var(--tutor-muted);
+}
+
+.tutor-map-confirm a {
+  color: var(--tutor-accent);
+}
+
+.tutor-map-error {
+  border-color: var(--tutor-error-border);
+  background: var(--tutor-error-bg);
+  color: var(--tutor-fg);
+}
+
+.tutor-error .tutor-ghost-button {
+  margin-top: 8px;
+}
+
+.tutor-edit-area {
+  width: 100%;
+  min-height: 260px;
+  resize: vertical;
+  font-family: var(--vscode-editor-font-family, ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tutor-fg);
+  background: var(--tutor-code-bg);
+  border: 1px solid var(--tutor-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.tutor-edit-area:focus {
+  outline: 1px solid var(--tutor-accent);
+}
+
+/* --- "Explaining ..." header chip --- */
+.tutor-selection {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--tutor-border);
+  border-radius: 6px;
+  background: var(--tutor-code-bg);
+  overflow: hidden;
+}
+
+.tutor-selection-label {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tutor-muted);
+}
+
+.tutor-selection code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+/* --- sections --- */
+.tutor-section {
+  margin-bottom: 4px;
+}
+
+.tutor-section h2 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tutor-accent);
+  border-bottom: 1px solid var(--tutor-border);
+  padding-bottom: 4px;
+  margin: 18px 0 8px;
+}
+
+.tutor-section:first-of-type h2 {
+  margin-top: 4px;
+}
+
+.tutor-section-body p {
+  margin: 0 0 10px;
+}
+
+.tutor-section-body ul,
+.tutor-section-body ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+
+.tutor-section-body li {
+  margin-bottom: 4px;
+}
+
+code {
+  font-family: var(--vscode-editor-font-family, ui-monospace, Consolas, monospace);
+  font-size: 0.92em;
+  background: var(--tutor-code-bg);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+
+pre {
+  background: var(--tutor-code-bg);
+  border: 1px solid var(--tutor-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  margin: 0 0 10px;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.tutor-section-body .md-heading {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 12px 0 6px;
+}
+
+blockquote {
+  margin: 0 0 10px;
+  padding: 4px 12px;
+  border-left: 3px solid var(--tutor-accent);
+  color: var(--tutor-muted);
+}
+
+/* --- math --- */
+.md-math-block {
+  overflow-x: auto;
+  padding: 6px 2px;
+  margin: 0 0 10px;
+  text-align: center;
+}
+
+.md-math-inline .katex {
+  font-size: 1.04em;
+}
+
+.md-math-block .katex-display {
+  margin: 0;
+}
+
+.md-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 10px;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+th,
+td {
+  border: 1px solid var(--tutor-border);
+  padding: 4px 10px;
+  text-align: left;
+}
+
+th {
+  background: var(--tutor-code-bg);
+  font-weight: 600;
+}
+
+/* --- follow-up chat --- */
+.tutor-chat {
+  margin-top: 20px;
+}
+
+.tutor-chat-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tutor-muted);
+  margin-bottom: 12px;
+}
+
+.tutor-chat-divider::before,
+.tutor-chat-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--tutor-border);
+}
+
+.tutor-chat-turn {
+  margin-bottom: 12px;
+}
+
+.tutor-chat-question {
+  display: inline-block;
+  background: var(--tutor-accent);
+  color: #ffffff;
+  border-radius: 10px 10px 2px 10px;
+  padding: 6px 12px;
+  margin-bottom: 8px;
+  max-width: 90%;
+  white-space: pre-wrap;
+}
+
+.tutor-chat-answer {
+  padding-left: 2px;
+}
+
+.tutor-chat-input {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  position: sticky;
+  bottom: 0;
+  background: var(--tutor-bg);
+  padding: 8px 0 4px;
+}
+
+.tutor-chat-input textarea {
+  flex: 1;
+  resize: none;
+  font: inherit;
+  color: var(--tutor-fg);
+  background: var(--tutor-code-bg);
+  border: 1px solid var(--tutor-border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  min-height: 34px;
+  max-height: 120px;
+}
+
+.tutor-chat-input textarea:focus {
+  outline: 1px solid var(--tutor-accent);
+}
+
+.tutor-chat-input button {
+  border: none;
+  background: var(--tutor-accent);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.tutor-chat-input button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* --- states --- */
+.tutor-hint {
+  color: var(--tutor-muted);
+  padding: 24px 8px;
+  text-align: center;
+}
+
+.tutor-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tutor-muted);
+  padding: 16px 4px;
+}
+
+.tutor-loading-inline {
+  padding: 4px;
+}
+
+.tutor-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tutor-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tutor-accent);
+  animation: tutor-bounce 1.2s infinite ease-in-out;
+}
+
+.tutor-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.tutor-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes tutor-bounce {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.tutor-error {
+  border: 1px solid var(--tutor-error-border);
+  background: var(--tutor-error-bg);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+
+.tutor-error p {
+  margin: 6px 0 0;
+}

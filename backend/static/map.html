@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Learning Map</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #57606a; --border: #d8dee4;
+    --accent: #0969da; --panel: #f6f8fa; --ghost: #b08800;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181d; --fg: #d4d4d4; --muted: #9d9d9d; --border: #3c3c3c;
+      --accent: #4daafc; --panel: #1f2229; --ghost: #d4a72c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: system-ui, "Segoe UI", sans-serif; font-size: 14px;
+    overflow: hidden; height: 100vh; display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 12px 18px; border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 16px; margin: 0; }
+  header .stats { color: var(--muted); font-size: 12.5px; }
+  header .legend { margin-left: auto; color: var(--muted); font-size: 12px; display: flex; gap: 14px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .dot.seen { background: var(--accent); }
+  .dot.ghost { border: 2px dashed var(--ghost); width: 7px; height: 7px; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #canvas-wrap { flex: 1; position: relative; }
+  canvas { display: block; cursor: grab; }
+  #empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); text-align: center; padding: 40px; pointer-events: none;
+  }
+  aside {
+    width: 380px; max-width: 45vw; border-left: 1px solid var(--border);
+    background: var(--panel); padding: 16px 18px; overflow-y: auto; display: none;
+  }
+  aside.open { display: block; }
+  aside h2 { margin: 0 0 4px; font-size: 16px; }
+  aside .state { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  aside .state.ghost { color: var(--ghost); }
+  aside p.summary { color: var(--muted); margin: 8px 0 14px; }
+  aside .save {
+    border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  aside .save .meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  aside .save .sel {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+    background: var(--panel); border-radius: 4px; padding: 4px 6px; margin-bottom: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  aside .save pre {
+    margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 12.5px;
+    line-height: 1.5; max-height: 300px; overflow-y: auto;
+  }
+  aside .actions { display: flex; gap: 8px; margin: 4px 0 14px; }
+  aside button {
+    font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+  }
+  aside button:hover { color: var(--fg); border-color: var(--accent); }
+  aside button.danger:hover { border-color: #d1242f; color: #d1242f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>My Learning Map</h1>
+  <span class="stats" id="stats"></span>
+  <span class="legend">
+    <span><i class="dot seen"></i>learned</span>
+    <span><i class="dot ghost"></i>gap (mentioned, not learned)</span>
+  </span>
+</header>
+<main>
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+    <div id="empty" hidden>
+      <div>
+        <p><strong>Nothing on your map yet.</strong></p>
+        <p>Get an explanation in VS Code or Chrome, then press “Save to map”.</p>
+      </div>
+    </div>
+  </div>
+  <aside id="panel"></aside>
+</main>
+<script>
+(function () {
+  const canvas = document.getElementById("canvas");
+  const wrap = document.getElementById("canvas-wrap");
+  const panel = document.getElementById("panel");
+  const ctx = canvas.getContext("2d");
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  let nodes = [], edges = [], selected = null, dragging = null, hovered = null;
+  let panX = 0, panY = 0, panning = null;
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = wrap.clientWidth * dpr;
+    canvas.height = wrap.clientHeight * dpr;
+    canvas.style.width = wrap.clientWidth + "px";
+    canvas.style.height = wrap.clientHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function radius(n) { return 8 + Math.min(4, n.saves) * 2.5; }
+
+  async function load() {
+    const data = await (await fetch("/map/data")).json();
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    nodes = data.concepts.map((c) => {
+      const prev = byId.get(c.id);
+      return Object.assign(
+        {
+          x: prev ? prev.x : w / 2 + (Math.random() - 0.5) * Math.min(w, 400),
+          y: prev ? prev.y : h / 2 + (Math.random() - 0.5) * Math.min(h, 400),
+          vx: 0, vy: 0,
+        },
+        c
+      );
+    });
+    const nodeIds = new Set(nodes.map((n) => n.id));
+    edges = data.edges.filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target));
+    document.getElementById("stats").textContent =
+      nodes.length + " concepts · " + edges.length + " links";
+    document.getElementById("empty").hidden = nodes.length > 0;
+  }
+
+  function tick() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    // Repulsion
+    for (let a = 0; a < nodes.length; a++) {
+      for (let b = a + 1; b < nodes.length; b++) {
+        const n1 = nodes[a], n2 = nodes[b];
+        let dx = n2.x - n1.x, dy = n2.y - n1.y;
+        let d2 = dx * dx + dy * dy || 1;
+        if (d2 > 250 * 250) continue;
+        const f = 2200 / d2;
+        const d = Math.sqrt(d2);
+        dx /= d; dy /= d;
+        n1.vx -= dx * f; n1.vy -= dy * f;
+        n2.vx += dx * f; n2.vy += dy * f;
+      }
+    }
+    // Springs
+    for (const e of edges) {
+      const s = byId.get(e.source), t = byId.get(e.target);
+      if (!s || !t) continue;
+      const dx = t.x - s.x, dy = t.y - s.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const f = (d - 120) * 0.004;
+      s.vx += (dx / d) * f; s.vy += (dy / d) * f;
+      t.vx -= (dx / d) * f; t.vy -= (dy / d) * f;
+    }
+    // Centering + integrate
+    for (const n of nodes) {
+      n.vx += (w / 2 - n.x) * 0.0015;
+      n.vy += (h / 2 - n.y) * 0.0015;
+      if (n !== dragging) {
+        n.vx *= 0.85; n.vy *= 0.85;
+        n.x += n.vx; n.y += n.vy;
+      }
+    }
+  }
+
+  function draw() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(panX, panY);
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const accent = css("--accent"), muted = css("--muted"),
+          border = css("--border"), fg = css("--fg"), ghost = css("--ghost"), bg = css("--bg");
+
+    for (const e of edges) {
+      const s = byId.get(e.source), t = byId.get(e.target);
+      if (!s || !t) continue;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(t.x, t.y);
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.setLineDash(e.relation === "prerequisite-of" ? [] : [4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (e.relation === "prerequisite-of") {
+        // Arrowhead near the target
+        const dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const ax = t.x - ux * (radius(t) + 6), ay = t.y - uy * (radius(t) + 6);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - ux * 7 - uy * 4, ay - uy * 7 + ux * 4);
+        ctx.lineTo(ax - ux * 7 + uy * 4, ay - uy * 7 - ux * 4);
+        ctx.closePath();
+        ctx.fillStyle = muted;
+        ctx.fill();
+      }
+    }
+
+    for (const n of nodes) {
+      const r = radius(n);
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      if (n.state === "ghost") {
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = ghost;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = accent;
+        ctx.fill();
+      }
+      if (n === selected || n === hovered) {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r + 3.5, 0, Math.PI * 2);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.fillStyle = n.state === "ghost" ? ghost : fg;
+      ctx.font = (n === selected ? "600 " : "") + "12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(n.name, n.x, n.y + r + 14);
+    }
+    ctx.restore();
+  }
+
+  function loop() { tick(); draw(); requestAnimationFrame(loop); }
+
+  function nodeAt(x, y) {
+    for (let k = nodes.length - 1; k >= 0; k--) {
+      const n = nodes[k];
+      const dx = x - panX - n.x, dy = y - panY - n.y;
+      if (dx * dx + dy * dy <= Math.pow(radius(n) + 6, 2)) return n;
+    }
+    return null;
+  }
+
+  function pos(ev) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  }
+
+  canvas.addEventListener("mousedown", (ev) => {
+    const p = pos(ev);
+    const n = nodeAt(p.x, p.y);
+    if (n) dragging = n;
+    else panning = { x: p.x - panX, y: p.y - panY };
+    canvas.style.cursor = "grabbing";
+  });
+  canvas.addEventListener("mousemove", (ev) => {
+    const p = pos(ev);
+    if (dragging) {
+      dragging.x = p.x - panX; dragging.y = p.y - panY;
+      dragging.vx = 0; dragging.vy = 0;
+    } else if (panning) {
+      panX = p.x - panning.x; panY = p.y - panning.y;
+    } else {
+      hovered = nodeAt(p.x, p.y);
+      canvas.style.cursor = hovered ? "pointer" : "grab";
+    }
+  });
+  window.addEventListener("mouseup", (ev) => {
+    if (dragging) {
+      const p = pos(ev);
+      const n = nodeAt(p.x, p.y);
+      if (n === dragging) select(n); // it was a click, not a drag-away
+    }
+    dragging = null; panning = null;
+    canvas.style.cursor = "grab";
+  });
+
+  function esc(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  async function select(node) {
+    selected = node;
+    const detail = await (await fetch("/map/concepts/" + node.id)).json();
+    const c = detail.concept;
+    let html =
+      '<h2>' + esc(c.name) + "</h2>" +
+      '<div class="state ' + c.state + '">' +
+      (c.state === "ghost" ? "knowledge gap — mentioned but never learned" : "learned") +
+      "</div>" +
+      (c.summary ? '<p class="summary">' + esc(c.summary) + "</p>" : "") +
+      '<div class="actions"><button class="danger" id="del">Remove from map</button>' +
+      '<button id="close">Close</button></div>';
+    for (const s of detail.saves) {
+      html +=
+        '<div class="save"><div class="meta">' +
+        esc((s.source || "?") + " · " + (s.created_at || "").slice(0, 10)) +
+        "</div>" +
+        (s.selection ? '<div class="sel">' + esc(s.selection.slice(0, 120)) + "</div>" : "") +
+        "<pre>" + esc(s.explanation) + "</pre></div>";
+    }
+    if (!detail.saves.length && c.state !== "ghost") {
+      html += '<p class="summary">No saved explanations attached.</p>';
+    }
+    if (c.state === "ghost") {
+      html += '<p class="summary">Highlight something about this topic and save it to fill the gap.</p>';
+    }
+    panel.innerHTML = html;
+    panel.classList.add("open");
+    document.getElementById("close").onclick = () => {
+      panel.classList.remove("open");
+      selected = null;
+      resize();
+    };
+    document.getElementById("del").onclick = async () => {
+      await fetch("/map/concepts/" + c.id, { method: "DELETE" });
+      panel.classList.remove("open");
+      selected = null;
+      await load();
+      resize();
+    };
+    resize();
+  }
+
+  resize();
+  load().then(() => { resize(); loop(); });
+  setInterval(load, 30000); // pick up saves made while the page is open
+})();
+</script>
+</body>
+</html>

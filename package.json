@@ -1,0 +1,11 @@
+{
+  "name": "tutor-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Root helper scripts — the real code lives in backend/, vscode-extension/, chrome-extension/.",
+  "scripts": {
+    "install-all": "npm --prefix vscode-extension install && npm --prefix chrome-extension install",
+    "build": "npm --prefix vscode-extension run build && npm --prefix chrome-extension run build",
+    "backend": "cd backend && .venv\\Scripts\\python -m uvicorn app:app --port 8000"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Tutor — Personal AI Tutor",
+  "version": "0.1.0",
+  "description": "Highlight text on any page, press Alt+Shift+E, and get a structured educational explanation in a Tutor window.",
+  "permissions": ["contextMenus", "scripting", "storage", "activeTab"],
+  "host_permissions": ["http://127.0.0.1:8000/*", "http://localhost:8000/*"],
+  "background": {
+    "service_worker": "dist/background.js"
+  },
+  "action": {
+    "default_title": "Explain selection with Tutor"
+  },
+  "commands": {
+    "explain-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
+      "description": "Explain the selected text with Tutor"
+    }
+  }
+}

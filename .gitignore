@@ -1,0 +1,16 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+backend/.env
+
+# Personal data — the learner's own knowledge map, not shared source code
+backend/tutor.db
+backend/tutor.db-journal
+backend/tutor.db-wal
+backend/tutor.db-shm
+
+# Node
+node_modules/
+dist/
+*.vsix
